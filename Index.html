@@ -1,0 +1,690 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>NEXTEL DECODIFI WORLD</title>
+  <meta name="description" content="NEXTEL DECODIFI WORLD — Codifica/descodifica (Base64) o cifra/descifra (AES-GCM) con estilo neón rojo y negro." />
+  <style>
+    :root{
+      --bg0:#050506;
+      --bg1:#07070a;
+      --card:#0b0b10cc;
+      --stroke:rgba(255, 30, 30, .28);
+      --stroke2:rgba(255,255,255,.10);
+      --red:#ff1e1e;
+      --red2:#ff4b4b;
+      --txt:#f6f6f8;
+      --muted:#b9b9c6;
+      --good:#8affc1;
+      --warn:#ffd38a;
+      --bad:#ff8a8a;
+
+      --r:18px;
+      --shadow: 0 16px 60px rgba(0,0,0,.55);
+      --glow: 0 0 12px rgba(255,30,30,.55), 0 0 38px rgba(255,30,30,.22);
+      --glow2: 0 0 10px rgba(255,30,30,.35);
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono","Courier New", monospace;
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      color:var(--txt);
+      background:
+        radial-gradient(1000px 480px at 10% 10%, rgba(255,30,30,.12), transparent 60%),
+        radial-gradient(900px 480px at 90% 85%, rgba(255,30,30,.09), transparent 60%),
+        radial-gradient(700px 400px at 50% 60%, rgba(255,30,30,.05), transparent 65%),
+        linear-gradient(180deg, var(--bg1), var(--bg0));
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, "Helvetica Neue", Arial;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:22px;
+    }
+
+    .app{
+      width:min(1100px, 100%);
+      display:grid;
+      gap:14px;
+    }
+
+    /* Top bar */
+    .top{
+      display:flex;
+      align-items:flex-end;
+      justify-content:space-between;
+      gap:12px;
+      padding:4px 2px;
+    }
+    .brand{
+      display:flex;
+      flex-direction:column;
+      gap:6px;
+    }
+    .title{
+      font-weight:900;
+      letter-spacing:.18em;
+      text-transform:uppercase;
+      font-size:clamp(20px, 3.2vw, 34px);
+      color:var(--red);
+      text-shadow: var(--glow);
+      line-height:1.1;
+    }
+    .sub{
+      color:var(--muted);
+      font-size:13px;
+      letter-spacing:.06em;
+    }
+    .pill{
+      display:flex;
+      align-items:center;
+      gap:8px;
+      padding:10px 12px;
+      border-radius:999px;
+      border:1px solid var(--stroke);
+      background:linear-gradient(180deg, rgba(255,30,30,.12), rgba(255,30,30,.03));
+      box-shadow: var(--glow2);
+      font-size:12px;
+      letter-spacing:.08em;
+      text-transform:uppercase;
+      white-space:nowrap;
+      user-select:none;
+    }
+    .dot{
+      width:8px;height:8px;border-radius:50%;
+      background:var(--red);
+      box-shadow: var(--glow2);
+    }
+
+    /* Layout */
+    .panel{
+      border:1px solid var(--stroke);
+      border-radius: var(--r);
+      background: linear-gradient(180deg, rgba(255,30,30,.06), rgba(10,10,14,.92));
+      box-shadow: var(--shadow);
+      overflow:hidden;
+      position:relative;
+    }
+    .panel::before{
+      content:"";
+      position:absolute; inset:-2px;
+      background: radial-gradient(650px 240px at 15% 0%, rgba(255,30,30,.14), transparent 60%);
+      pointer-events:none;
+    }
+
+    .tabs{
+      display:flex;
+      gap:8px;
+      padding:12px;
+      border-bottom:1px solid rgba(255,255,255,.08);
+      position:relative;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+    .tab{
+      flex:1;
+      display:flex;
+      justify-content:center;
+      align-items:center;
+      gap:8px;
+      border:1px solid rgba(255,255,255,.10);
+      background: rgba(255,255,255,.04);
+      color:var(--txt);
+      padding:10px 12px;
+      border-radius: 14px;
+      cursor:pointer;
+      font-weight:800;
+      letter-spacing:.06em;
+      transition:.15s ease;
+      user-select:none;
+    }
+    .tab:hover{ transform: translateY(-1px); box-shadow: var(--glow2); border-color: rgba(255,30,30,.35) }
+    .tab.active{
+      border-color: rgba(255,30,30,.65);
+      background: linear-gradient(180deg, rgba(255,30,30,.22), rgba(255,30,30,.06));
+      box-shadow: var(--glow);
+    }
+
+    .content{
+      padding:14px;
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap:14px;
+      position:relative;
+    }
+    @media (max-width: 940px){
+      .content{grid-template-columns:1fr}
+      .top{flex-direction:column; align-items:flex-start}
+      .pill{align-self:flex-start}
+    }
+
+    .card{
+      border:1px solid rgba(255,255,255,.10);
+      background: rgba(5,5,8,.60);
+      border-radius: var(--r);
+      padding:14px;
+      position:relative;
+      overflow:hidden;
+    }
+    .card h2{
+      margin:0 0 10px 0;
+      font-size:13px;
+      letter-spacing:.14em;
+      text-transform:uppercase;
+      color:var(--red2);
+      text-shadow: var(--glow2);
+    }
+
+    label{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+      margin:10px 0 6px;
+      color:var(--muted);
+      font-size:12px;
+      letter-spacing:.06em;
+    }
+    .hint{
+      font-size:11px;
+      color:var(--muted);
+      opacity:.95;
+    }
+
+    textarea, input, select{
+      width:100%;
+      background: rgba(3,3,6,.78);
+      color: var(--txt);
+      border:1px solid rgba(255,30,30,.35);
+      border-radius: 14px;
+      outline:none;
+      padding:12px 12px;
+      transition: .15s ease;
+    }
+    textarea{ min-height:220px; resize:vertical; line-height:1.45 }
+    input, select{ height:44px }
+    textarea:focus, input:focus, select:focus{
+      border-color: rgba(255,30,30,.78);
+      box-shadow: var(--glow);
+    }
+
+    .row{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      align-items:center;
+      margin-top:10px;
+    }
+    .btn{
+      border:1px solid rgba(255,30,30,.55);
+      background: linear-gradient(180deg, rgba(255,30,30,.22), rgba(255,30,30,.06));
+      color:var(--txt);
+      padding:10px 12px;
+      border-radius: 14px;
+      cursor:pointer;
+      font-weight:900;
+      letter-spacing:.06em;
+      transition:.15s ease;
+      user-select:none;
+    }
+    .btn:hover{ transform: translateY(-1px); box-shadow: var(--glow) }
+    .btn:active{ transform: translateY(0px); opacity:.92 }
+
+    .btn.secondary{
+      border-color: rgba(255,255,255,.14);
+      background: rgba(255,255,255,.04);
+      font-weight:800;
+    }
+    .btn.ghost{
+      border-color: transparent;
+      background: rgba(255,255,255,.03);
+    }
+
+    .status{
+      margin-top:10px;
+      border-left: 3px solid rgba(255,30,30,.7);
+      padding:10px 10px 10px 12px;
+      border-radius: 12px;
+      background: rgba(255,255,255,.03);
+      min-height:42px;
+      display:flex;
+      align-items:center;
+      gap:10px;
+      font-size:12px;
+      color:#ffd9d9;
+    }
+    .status .k{
+      font-family: var(--mono);
+      font-size:11px;
+      opacity:.95;
+      padding:2px 6px;
+      border-radius: 9px;
+      border:1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.04);
+    }
+    .status.good{ border-left-color: rgba(138,255,193,.7); color: var(--good) }
+    .status.warn{ border-left-color: rgba(255,211,138,.7); color: var(--warn) }
+    .status.bad{  border-left-color: rgba(255,138,138,.8); color: var(--bad) }
+
+    .footer{
+      display:flex;
+      justify-content:space-between;
+      gap:10px;
+      flex-wrap:wrap;
+      padding:12px 2px 0 2px;
+      color:var(--muted);
+      font-size:12px;
+    }
+    .kbd{
+      font-family: var(--mono);
+      border:1px solid rgba(255,255,255,.16);
+      background: rgba(255,255,255,.04);
+      padding:2px 6px;
+      border-radius: 9px;
+      color:#f0f0f2;
+    }
+
+    .hidden{ display:none !important; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="top">
+      <div class="brand">
+        <div class="title">NEXTEL DECODIFI WORLD</div>
+        <div class="sub">Panel profesional neon rojo/negro — Base64 (rápido) o AES-GCM (seguro con contraseña)</div>
+      </div>
+      <div class="pill"><span class="dot"></span> Neon Red • Pro</div>
+    </div>
+
+    <section class="panel">
+      <div class="tabs">
+        <button class="tab active" id="tabEncode" type="button">🔒 Codificar / Cifrar</button>
+        <button class="tab" id="tabDecode" type="button">🔓 Descodificar / Descifrar</button>
+      </div>
+
+      <div class="content">
+        <!-- LEFT: INPUT -->
+        <div class="card">
+          <h2 id="leftTitle">Entrada</h2>
+
+          <label for="mode">
+            Modo
+            <span class="hint" id="modeHint">Base64 es rápido (no es cifrado). AES-GCM sí cifra.</span>
+          </label>
+          <select id="mode">
+            <option value="base64">Rápido — Base64 (codificar/descodificar)</option>
+            <option value="aes">Seguro — AES-GCM (cifrar/descifrar con contraseña)</option>
+          </select>
+
+          <div id="passWrap" class="hidden">
+            <label for="pass">Contraseña (AES-GCM)</label>
+            <input id="pass" type="password" placeholder="Escribe una contraseña fuerte..." />
+            <div class="row">
+              <button class="btn ghost" id="btnShowPass" type="button">👁️ Mostrar</button>
+              <button class="btn secondary" id="btnGenPass" type="button">🎲 Generar</button>
+            </div>
+          </div>
+
+          <label for="inputText" id="inputLabel">Mensaje</label>
+          <textarea id="inputText" placeholder="Escribe o pega aquí..."></textarea>
+
+          <div class="row">
+            <button class="btn" id="btnMain" type="button">Codificar</button>
+            <button class="btn secondary" id="btnPaste" type="button">📋 Pegar</button>
+            <button class="btn secondary" id="btnClear" type="button">Limpiar</button>
+          </div>
+
+          <div class="status" id="statusLeft">
+            <span class="k">INFO</span>
+            <span>Listo.</span>
+          </div>
+
+          <div class="footer">
+            <div>Atajo: <span class="kbd">Ctrl</span> + <span class="kbd">Enter</span></div>
+            <div class="hint">Todo funciona localmente en tu navegador.</div>
+          </div>
+        </div>
+
+        <!-- RIGHT: OUTPUT -->
+        <div class="card">
+          <h2 id="rightTitle">Salida</h2>
+
+          <label for="outputText">
+            Resultado
+            <span class="hint" id="outHint">Usa “Copiar” o “Descargar”.</span>
+          </label>
+          <textarea id="outputText" placeholder="Aquí aparece el resultado..." readonly></textarea>
+
+          <div class="row">
+            <button class="btn secondary" id="btnCopy" type="button">Copiar</button>
+            <button class="btn secondary" id="btnDownload" type="button">Descargar .txt</button>
+            <button class="btn secondary" id="btnSwap" type="button">⇆ Pasar a la otra pestaña</button>
+          </div>
+
+          <div class="status" id="statusRight">
+            <span class="k">TIP</span>
+            <span>Para AES-GCM, guarda el resultado completo (incluye salt/iv).</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+
+  // ---------- Helpers ----------
+  function setStatus(el, type, label, msg){
+    el.classList.remove("good","warn","bad");
+    if(type) el.classList.add(type);
+    el.innerHTML = `<span class="k">${label}</span><span>${msg}</span>`;
+  }
+
+  async function copyText(text){
+    await navigator.clipboard.writeText(text);
+  }
+
+  function downloadTxt(filename, content){
+    const blob = new Blob([content], {type:"text/plain;charset=utf-8"});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  // Base64 unicode safe
+  function toBase64Unicode(str){
+    const bytes = new TextEncoder().encode(str);
+    let bin = "";
+    bytes.forEach(b => bin += String.fromCharCode(b));
+    return btoa(bin);
+  }
+  function fromBase64Unicode(b64){
+    const bin = atob(b64);
+    const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+    return new TextDecoder().decode(bytes);
+  }
+
+  // ---------- AES-GCM (WebCrypto) ----------
+  function b64(bytes){
+    let bin = "";
+    bytes.forEach(b => bin += String.fromCharCode(b));
+    return btoa(bin);
+  }
+  function unb64(s){
+    const bin = atob(s);
+    const out = new Uint8Array(bin.length);
+    for(let i=0;i<bin.length;i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  async function deriveKeyFromPassword(password, saltBytes, iterations=150000){
+    const enc = new TextEncoder();
+    const keyMaterial = await crypto.subtle.importKey(
+      "raw", enc.encode(password), "PBKDF2", false, ["deriveKey"]
+    );
+    return crypto.subtle.deriveKey(
+      {
+        name: "PBKDF2",
+        salt: saltBytes,
+        iterations,
+        hash: "SHA-256"
+      },
+      keyMaterial,
+      { name: "AES-GCM", length: 256 },
+      false,
+      ["encrypt","decrypt"]
+    );
+  }
+
+  async function aesEncrypt(plainText, password){
+    const enc = new TextEncoder();
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const iv   = crypto.getRandomValues(new Uint8Array(12));
+    const key  = await deriveKeyFromPassword(password, salt);
+    const ct   = await crypto.subtle.encrypt({name:"AES-GCM", iv}, key, enc.encode(plainText));
+
+    const payload = {
+      v: 1,
+      alg: "AES-GCM",
+      kdf: "PBKDF2-SHA256",
+      it: 150000,
+      salt: b64(salt),
+      iv: b64(iv),
+      ct: b64(new Uint8Array(ct))
+    };
+    // salida: JSON compacta
+    return JSON.stringify(payload);
+  }
+
+  async function aesDecrypt(payloadText, password){
+    let payload;
+    try{
+      payload = JSON.parse(payloadText);
+    }catch{
+      throw new Error("El formato no es JSON válido para AES.");
+    }
+    if(!payload || payload.alg !== "AES-GCM" || !payload.salt || !payload.iv || !payload.ct){
+      throw new Error("Payload AES incompleto o inválido.");
+    }
+    const salt = unb64(payload.salt);
+    const iv   = unb64(payload.iv);
+    const ct   = unb64(payload.ct);
+    const key  = await deriveKeyFromPassword(password, salt, payload.it || 150000);
+    let ptBuf;
+    try{
+      ptBuf = await crypto.subtle.decrypt({name:"AES-GCM", iv}, key, ct);
+    }catch{
+      throw new Error("Contraseña incorrecta o datos corruptos.");
+    }
+    return new TextDecoder().decode(ptBuf);
+  }
+
+  // ---------- UI State ----------
+  const state = {
+    tab: "encode", // encode | decode
+    mode: "base64" // base64 | aes
+  };
+
+  function refreshUI(){
+    // Tabs
+    $("tabEncode").classList.toggle("active", state.tab === "encode");
+    $("tabDecode").classList.toggle("active", state.tab === "decode");
+
+    // Titles / labels
+    const isEncode = state.tab === "encode";
+    $("leftTitle").textContent  = "Entrada";
+    $("rightTitle").textContent = "Salida";
+
+    $("btnMain").textContent = isEncode
+      ? (state.mode === "aes" ? "Cifrar" : "Codificar")
+      : (state.mode === "aes" ? "Descifrar" : "Descodificar");
+
+    $("inputLabel").textContent = isEncode
+      ? (state.mode === "aes" ? "Mensaje (texto)" : "Mensaje (texto)")
+      : (state.mode === "aes" ? "Texto cifrado (JSON AES)" : "Texto codificado (Base64)");
+
+    $("inputText").placeholder = isEncode
+      ? "Escribe tu mensaje aquí..."
+      : (state.mode === "aes"
+          ? "Pega aquí el JSON generado por AES-GCM..."
+          : "Pega aquí el Base64...");
+
+    $("modeHint").textContent = state.mode === "aes"
+      ? "AES-GCM cifra de verdad con contraseña."
+      : "Base64 solo codifica (no protege la información).";
+
+    // Password UI
+    $("passWrap").classList.toggle("hidden", state.mode !== "aes");
+  }
+
+  // ---------- Actions ----------
+  async function doMain(){
+    const input = $("inputText").value.trim();
+    const pass  = $("pass").value;
+
+    if(!input){
+      setStatus($("statusLeft"), "warn", "FALTA", "Escribe o pega algo en la entrada.");
+      return;
+    }
+
+    try{
+      if(state.mode === "base64"){
+        if(state.tab === "encode"){
+          const out = toBase64Unicode(input);
+          $("outputText").value = out;
+          setStatus($("statusLeft"), "good", "OK", "Codificación Base64 lista.");
+          setStatus($("statusRight"), "", "TIP", "Puedes copiar o descargar el resultado.");
+        }else{
+          const out = fromBase64Unicode(input);
+          $("outputText").value = out;
+          setStatus($("statusLeft"), "good", "OK", "Descodificación Base64 lista.");
+          setStatus($("statusRight"), "", "TIP", "Texto recuperado correctamente.");
+        }
+      }else{
+        // AES
+        if(!pass){
+          setStatus($("statusLeft"), "warn", "PASS", "Ingresa una contraseña para AES-GCM.");
+          return;
+        }
+        if(state.tab === "encode"){
+          const out = await aesEncrypt(input, pass);
+          $("outputText").value = out;
+          setStatus($("statusLeft"), "good", "OK", "Cifrado AES-GCM listo.");
+          setStatus($("statusRight"), "", "TIP", "Guarda el JSON completo (incluye salt/iv).");
+        }else{
+          const out = await aesDecrypt(input, pass);
+          $("outputText").value = out;
+          setStatus($("statusLeft"), "good", "OK", "Descifrado AES-GCM listo.");
+          setStatus($("statusRight"), "", "TIP", "Si falla, revisa la contraseña o el JSON.");
+        }
+      }
+    }catch(err){
+      $("outputText").value = "";
+      setStatus($("statusLeft"), "bad", "ERROR", err.message || "Ocurrió un error.");
+      setStatus($("statusRight"), "bad", "ERROR", "No se pudo completar la operación.");
+    }
+  }
+
+  async function doPaste(){
+    try{
+      const t = await navigator.clipboard.readText();
+      if(!t){
+        setStatus($("statusLeft"), "warn", "CLIP", "Tu portapapeles está vacío.");
+        return;
+      }
+      $("inputText").value = t;
+      setStatus($("statusLeft"), "good", "OK", "Pegado desde el portapapeles.");
+    }catch{
+      setStatus($("statusLeft"), "warn", "CLIP", "No se pudo leer el portapapeles (permiso).");
+    }
+  }
+
+  function doClear(){
+    $("inputText").value = "";
+    $("outputText").value = "";
+    setStatus($("statusLeft"), "", "INFO", "Listo.");
+    setStatus($("statusRight"), "", "TIP", state.mode === "aes"
+      ? "Para AES-GCM, guarda el resultado completo (incluye salt/iv)."
+      : "Base64 es rápido, pero no es cifrado.");
+  }
+
+  async function doCopy(){
+    const out = $("outputText").value;
+    if(!out.trim()){
+      setStatus($("statusRight"), "warn", "VACÍO", "No hay nada para copiar.");
+      return;
+    }
+    try{
+      await copyText(out);
+      setStatus($("statusRight"), "good", "OK", "Copiado al portapapeles.");
+    }catch{
+      setStatus($("statusRight"), "warn", "CLIP", "No se pudo copiar (permiso del navegador).");
+    }
+  }
+
+  function doDownload(){
+    const out = $("outputText").value;
+    if(!out.trim()){
+      setStatus($("statusRight"), "warn", "VACÍO", "No hay nada para descargar.");
+      return;
+    }
+    const name = state.mode === "aes"
+      ? (state.tab === "encode" ? "NEXTEL-aes-encrypted.json" : "NEXTEL-aes-decrypted.txt")
+      : (state.tab === "encode" ? "NEXTEL-base64-encoded.txt" : "NEXTEL-base64-decoded.txt");
+    downloadTxt(name, out);
+    setStatus($("statusRight"), "good", "OK", "Descarga iniciada.");
+  }
+
+  function doSwap(){
+    const out = $("outputText").value.trim();
+    if(!out){
+      setStatus($("statusRight"), "warn", "VACÍO", "Primero genera un resultado.");
+      return;
+    }
+    $("inputText").value = out;
+    $("outputText").value = "";
+    state.tab = (state.tab === "encode") ? "decode" : "encode";
+    refreshUI();
+    setStatus($("statusLeft"), "good", "OK", "Resultado pasado a la otra pestaña.");
+    setStatus($("statusRight"), "", "TIP", "Ahora puedes ejecutar la operación inversa.");
+  }
+
+  function genPassword(len=20){
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%&*_-+";
+    const bytes = crypto.getRandomValues(new Uint8Array(len));
+    let out = "";
+    for(const b of bytes) out += chars[b % chars.length];
+    return out;
+  }
+
+  // ---------- Events ----------
+  $("tabEncode").addEventListener("click", () => { state.tab="encode"; refreshUI(); });
+  $("tabDecode").addEventListener("click", () => { state.tab="decode"; refreshUI(); });
+
+  $("mode").addEventListener("change", (e) => {
+    state.mode = e.target.value;
+    refreshUI();
+    setStatus($("statusRight"), "", "TIP", state.mode === "aes"
+      ? "AES-GCM cifra de verdad con contraseña."
+      : "Base64 solo codifica; cualquiera puede revertirlo.");
+  });
+
+  $("btnMain").addEventListener("click", doMain);
+  $("btnPaste").addEventListener("click", doPaste);
+  $("btnClear").addEventListener("click", doClear);
+  $("btnCopy").addEventListener("click", doCopy);
+  $("btnDownload").addEventListener("click", doDownload);
+  $("btnSwap").addEventListener("click", doSwap);
+
+  $("btnShowPass").addEventListener("click", () => {
+    const inp = $("pass");
+    const isPwd = inp.type === "password";
+    inp.type = isPwd ? "text" : "password";
+    $("btnShowPass").textContent = isPwd ? "🙈 Ocultar" : "👁️ Mostrar";
+  });
+
+  $("btnGenPass").addEventListener("click", () => {
+    $("pass").value = genPassword();
+    setStatus($("statusLeft"), "good", "OK", "Contraseña generada.");
+  });
+
+  // Ctrl+Enter
+  document.addEventListener("keydown", (e) => {
+    if(e.ctrlKey && e.key === "Enter") doMain();
+  });
+
+  // Init
+  refreshUI();
+  setStatus($("statusLeft"), "", "INFO", "Listo.");
+  setStatus($("statusRight"), "", "TIP", "Base64 es rápido, AES-GCM es seguro.");
+</script>
+</body>
+</html>
